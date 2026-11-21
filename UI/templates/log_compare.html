@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% set active_step = 'log_compare' %}  {# not a pipeline step — triggers tool-link highlight in sidebar #}
+
+{% block title %}Log Compare — Pipeline Demo{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Log Compare", "Select two or more log files to compare metrics across processing runs. Runs are verified against the file hash to confirm they processed the same interview.", "Utilities") }}
+
+<style>
+.lc-layout {
+    display: grid;
+    gap: 20px;
+}
+.lc-form-card {
+    background: var(--pf-t--global--background--color--secondary--default, #1b1d21);
+    border: 1px solid var(--pf-t--global--border--color--default, #3c3f42);
+    border-radius: 6px;
+    padding: 20px;
+}
+.lc-file-list {
+    display: grid;
+    gap: 6px;
+    margin: 14px 0;
+    max-height: 320px;
+    overflow-y: auto;
+}
+.lc-file-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    transition: background 120ms;
+}
+.lc-file-item:hover {
+    background: rgba(255,255,255,0.04);
+}
+.lc-file-item input[type="checkbox"] {
+    flex-shrink: 0;
+    accent-color: var(--pf-t--global--color--brand--default, #73bcf7);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+}
+.lc-file-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+}
+.lc-file-item label {
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--pf-t--global--text--color--regular, #e0e0e0);
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.lc-file-view-link {
+    flex-shrink: 0;
+    font-size: 11px;
+    color: #6a9dbf;
+    text-decoration: none;
+    padding: 2px 6px;
+    border-radius: 3px;
+    border: 1px solid rgba(106,157,191,0.3);
+    white-space: nowrap;
+    transition: background 120ms, color 120ms;
+}
+.lc-file-view-link:hover {
+    background: rgba(106,157,191,0.12);
+    color: #8bc0e0;
+}
+.lc-hash-badge {
+    flex-shrink: 0;
+    font-size: 10px;
+    font-family: monospace;
+    padding: 1px 5px;
+    border-radius: 3px;
+    white-space: nowrap;
+}
+.lc-hash-badge--present {
+    background: rgba(80,200,80,0.12);
+    color: #82c882;
+    border: 1px solid rgba(80,200,80,0.25);
+}
+.lc-hash-badge--absent {
+    background: rgba(200,150,60,0.12);
+    color: #c8a050;
+    border: 1px solid rgba(200,150,60,0.25);
+}
+.lc-file-meta {
+    font-size: 11px;
+    color: #7f8994;
+}
+.lc-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 16px;
+}
+/* Comparison table */
+.lc-comparison {
+    display: grid;
+    gap: 20px;
+}
+.lc-hash-warning {
+    margin-bottom: 4px;
+}
+.lc-section {
+    border: 1px solid var(--pf-t--global--border--color--default, #3c3f42);
+    border-radius: 6px;
+    overflow: hidden;
+}
+.lc-section-title {
+    background: rgba(255,255,255,0.04);
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #7f8994;
+    border-bottom: 1px solid var(--pf-t--global--border--color--default, #3c3f42);
+}
+.lc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.lc-table th,
+.lc-table td {
+    padding: 7px 14px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    vertical-align: middle;
+}
+.lc-table tr:last-child td {
+    border-bottom: none;
+}
+.lc-table th {
+    font-size: 11px;
+    font-weight: 600;
+    color: #7f8994;
+    background: rgba(255,255,255,0.02);
+    white-space: nowrap;
+}
+.lc-table th.lc-th-run {
+    color: #c0ccd8;
+}
+.lc-table td.lc-td-label {
+    color: #a0a8b4;
+    width: 200px;
+    white-space: nowrap;
+}
+.lc-table td.lc-td-value {
+    font-variant-numeric: tabular-nums;
+    color: var(--pf-t--global--text--color--regular, #e0e0e0);
+}
+.lc-table td.lc-td-value.lc-baseline {
+    color: #8ad;
+}
+.lc-delta {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 3px;
+}
+.lc-delta--good {
+    color: #82c882;
+    background: rgba(80, 200, 80, 0.12);
+}
+.lc-delta--bad {
+    color: #f0abab;
+    background: rgba(240, 100, 100, 0.12);
+}
+.lc-delta--zero {
+    color: #7f8994;
+    background: rgba(255,255,255,0.06);
+}
+.lc-run-header {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.lc-run-label {
+    font-size: 11px;
+    color: #7f8994;
+}
+.lc-run-file {
+    font-size: 12px;
+    color: #c0ccd8;
+    font-weight: 600;
+}
+.lc-run-date {
+    font-size: 11px;
+    color: #7f8994;
+}
+.lc-empty {
+    color: #7f8994;
+    font-style: italic;
+}
+</style>
+
+<div class="lc-layout">
+
+    {# ── File selector form ─────────────────────────────────────────────── #}
+    <div class="lc-form-card">
+        <form method="POST" action="{{ url_for('log_compare_run') }}">
+            <div class="pf-v6-c-content">
+                <h3>Select log files to compare</h3>
+                <p class="app-muted" style="font-size:13px">Choose two or more logs. Files for the same interview share a SHA-256 hash — the comparison will flag any mismatch.</p>
+            </div>
+
+            {% if log_files %}
+            <div class="lc-file-list">
+                {% for f in log_files %}
+                <div class="lc-file-item">
+                    <input type="checkbox" name="log_files" value="{{ f.filename }}"
+                           id="lf-{{ loop.index }}"
+                           {% if f.filename in selected %}checked{% endif %}>
+                    <div class="lc-file-row">
+                        <label for="lf-{{ loop.index }}">{{ f.filename }}</label>
+                        {% if f.sha256 %}
+                        <span class="lc-hash-badge lc-hash-badge--present" title="SHA-256: {{ f.sha256 }}">{{ f.sha256 }}</span>
+                        {% else %}
+                        <span class="lc-hash-badge lc-hash-badge--absent" title="No hash — logged before hashing was added">no hash</span>
+                        {% endif %}
+                        <a href="{{ url_for('log_view', filename=f.filename) }}" class="lc-file-view-link" target="_blank">View</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="app-muted" style="margin-top:12px;">No log files found in <code>UI/logs/</code>. Run the pipeline at least once to generate a log.</p>
+            {% endif %}
+
+            <div class="lc-actions">
+                <button type="submit" class="pf-v6-c-button pf-m-primary" {% if not log_files %}disabled{% endif %}>
+                    Compare selected
+                </button>
+                {% if comparison %}
+                <span class="app-muted" style="font-size:12px;">{{ comparison.n_runs }} runs compared</span>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    {# ── Error ─────────────────────────────────────────────────────────── #}
+    {% if error %}
+    {% call ui.alert(error, variant='warning') %}{% endcall %}
+    {% endif %}
+
+    {# ── Comparison results ─────────────────────────────────────────────── #}
+    {% if comparison %}
+
+    {% if comparison.hash_mismatch %}
+    <div class="lc-hash-warning">
+        {% call ui.alert("Hash mismatch — the selected logs appear to be from different source files. Comparison may not be meaningful.", variant='warning') %}{% endcall %}
+    </div>
+    {% elif comparison.common_hash %}
+    {% call ui.alert("Confirmed same source file.", variant='success') %}SHA-256 prefix shared by all runs: <strong>{{ comparison.common_hash }}</strong>{% endcall %}
+    {% else %}
+    {% call ui.alert("No SHA-256 hashes found (older log format). Cannot verify that runs processed the same file.", variant='info') %}{% endcall %}
+    {% endif %}
+
+    <div class="lc-comparison">
+        {% for section in comparison.sections %}
+        <div class="lc-section">
+            <div class="lc-section-title">{{ section.title }}</div>
+            <table class="lc-table" role="grid">
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        {% for run in comparison.runs %}
+                        <th class="lc-th-run">
+                            <div class="lc-run-header">
+                                <span class="lc-run-label">Run {{ loop.index }}{% if loop.first %} (baseline){% endif %}</span>
+                                <span class="lc-run-file">{{ run.interview_file or run.log_file }}</span>
+                                <span class="lc-run-date">{{ run.log_date or '—' }} · {{ run.session or '—' }}</span>
+                            </div>
+                        </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in section.rows %}
+                    <tr>
+                        <td class="lc-td-label">{{ row.label }}</td>
+                        {% for i in range(comparison.n_runs) %}
+                        {% set val = row.vals[i] %}
+                        {% set delta = row.deltas[i] %}
+                        <td class="lc-td-value {% if i == 0 %}lc-baseline{% endif %}">
+                            {% if val == '—' %}
+                            <span class="lc-empty">—</span>
+                            {% else %}
+                            {{ val }}
+                            {% set dir = row.delta_dirs[i] %}
+                            {% if delta is not none %}
+                                {% if dir == 'good' %}
+                                <span class="lc-delta lc-delta--good">{{ delta }}</span>
+                                {% elif dir == 'bad' %}
+                                <span class="lc-delta lc-delta--bad">{{ delta }}</span>
+                                {% else %}
+                                <span class="lc-delta lc-delta--zero">{{ delta }}</span>
+                                {% endif %}
+                            {% endif %}
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

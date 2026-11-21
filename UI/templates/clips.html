@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% set active_step = 'clips' %}
+
+{% block title %}9. Clip Extraction — Pipeline Demo{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Step 9 — Clip Extraction", "Identify and score viable clips.", "Pipeline step") }}
+
+{% if clips_error %}
+{% call ui.alert("Clip extraction failed", "danger") %}
+<p>{{ clips_error }}</p>
+{% endcall %}
+{% endif %}
+
+{{ ui.status_card("Clip extraction status", None, [
+    ("Token limit", state.clips_token_limit | default(30000)),
+    ("Clips extracted", state.clips_data.clips|length if state.clips_data and state.clips_data.clips is defined else 0),
+]) }}
+
+<form action="{{ url_for('clips_run') }}" method="post" id="clips-form" class="pf-v6-c-form app-stack">
+    {% call ui.advanced_section("Advanced extraction settings", False, "Token limit and prompt sections.") %}
+    <div class="app-grid-3">
+        <div class="pf-v6-c-form__group">
+            <div class="pf-v6-c-form__group-label">
+                <label class="pf-v6-c-form__label" for="token_limit"><span class="pf-v6-c-form__label-text">Token limit per batch</span></label>
+            </div>
+            <div class="pf-v6-c-form__group-control">
+                <span class="pf-v6-c-form-control"><input type="number" id="token_limit" name="token_limit" value="{{ state.clips_token_limit | default(30000) }}" min="4000" max="200000" step="1000"></span>
+            </div>
+        </div>
+    </div>
+    <div class="pf-v6-c-tabs" role="region" aria-label="Clip prompt sections">
+        <ul class="pf-v6-c-tabs__list" role="tablist">
+            {% for section_id, label, filename in prompt_sections %}
+            <li class="pf-v6-c-tabs__item{% if loop.first %} pf-m-current{% endif %}" role="presentation">
+                <button type="button" class="pf-v6-c-tabs__link" role="tab" id="tab-{{ section_id }}" aria-controls="panel-{{ section_id }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ '0' if loop.first else '-1' }}" data-section="{{ section_id }}"><span class="pf-v6-c-tabs__item-text">{{ label }}</span></button>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% for section_id, label, filename in prompt_sections %}
+    <section id="panel-{{ section_id }}" role="tabpanel" aria-labelledby="tab-{{ section_id }}" tabindex="0" class="prompt-tab-pane"{% if not loop.first %} hidden{% endif %}>
+        <textarea name="prompt_section_{{ section_id }}" class="prompt-box app-tall">{{ state.clips_prompt_sections.get(section_id, '') }}</textarea>
+    </section>
+    {% endfor %}
+    {% endcall %}
+
+    <div class="app-actions">
+        <button type="submit" class="pf-v6-c-button pf-m-primary" id="run-btn">{% if state.clips_data %}<i class="fas fa-check app-btn-check" aria-hidden="true"></i> {% endif %}Run clip extraction</button>
+        <a href="{{ url_for('engagement_page') if state.steps_enabled.engagement else url_for('tuning_page') }}" class="pf-v6-c-button pf-m-secondary">Back</a>
+    </div>
+</form>
+
+{% if state.clips_data and state.clips_data.clips is defined %}
+{% set cd = state.clips_data %}
+{% if cd.extraction_summary is defined %}
+{% set es = cd.extraction_summary %}
+<div class="app-summary-grid">
+    <div class="app-summary-stat">
+        <div class="app-summary-stat-label">Total clips</div>
+        <div class="app-summary-stat-value">{{ es.total_clips_extracted | default(es.total_clips | default(0)) }}</div>
+    </div>
+    <div class="app-summary-stat">
+        <div class="app-summary-stat-label">Average score</div>
+        <div class="app-summary-stat-value">{{ "%.1f"|format(es.average_clip_score) if es.average_clip_score is defined else '—' }}</div>
+    </div>
+    <div class="app-summary-stat">
+        <div class="app-summary-stat-label">Total duration</div>
+        <div class="app-summary-stat-value">{{ es.total_clips_duration | hms if es.total_clips_duration else '—' }}</div>
+    </div>
+    <div class="app-summary-stat">
+        <div class="app-summary-stat-label">Topic coverage</div>
+        <div class="app-summary-stat-value">{{ es.topic_coverage|length if es.topic_coverage is defined else 0 }}</div>
+    </div>
+</div>
+{% endif %}
+
+<section class="pf-v6-c-card">
+    <div class="pf-v6-c-card__header">
+        <div class="pf-v6-c-card__title">
+            <h2 class="pf-v6-c-card__title-text pf-v6-c-title pf-m-lg">Clips</h2>
+        </div>
+    </div>
+    <div class="pf-v6-c-card__body app-stack">
+        {% for clip in cd.clips %}
+        {% set clip_score = clip.scores.total_score | default(0) %}
+        <div class="chapter-card">
+            <div class="app-row-start">
+                <div class="app-fill">
+                    <div class="app-row-between">
+                        <div>
+                            <div class="chapter-num">{{ clip.clip_id }} — {{ clip.clip_title }}</div>
+                            <div class="chapter-time">{{ clip.timestamp_start | hms }} → {{ clip.timestamp_end | hms }}{% if clip.duration %} · {{ clip.duration | hms }}{% endif %}</div>
+                        </div>
+                        <div class="app-masthead-value">{{ clip_score }}/100</div>
+                    </div>
+                    {% if clip.thematic_tags is defined %}
+                    <div class="app-inline-list app-mt-sm">
+                        {% for topic in clip.thematic_tags.main_topics | default([]) %}
+                        <span class="score-badge score-pass">{{ topic }}</span>
+                        {% endfor %}
+                        {% for event in clip.thematic_tags.key_events | default([]) %}
+                        <span class="score-badge score-neutral">{{ event }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if clip.content_summary is defined and clip.content_summary.primary_focus %}
+                    <details class="app-compact-details">
+                        <summary>Content summary</summary>
+                        <div class="app-mt-sm">{{ clip.content_summary.primary_focus }}</div>
+                    </details>
+                    {% endif %}
+                </div>
+                {% if state.youtube_video_id %}
+                <div class="app-shrink-0">
+                    <iframe class="app-video-frame"
+                        title="Video preview for clip {{ clip.clip_id }} — {{ clip.clip_title }}"
+                        src="https://www.youtube.com/embed/{{ state.youtube_video_id }}?start={{ clip.timestamp_start | to_seconds }}&end={{ clip.timestamp_end | to_seconds }}"
+                        allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowfullscreen></iframe>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+{% if cd.extraction_notes is defined %}
+{% call ui.advanced_section("Extraction notes", False) %}
+    <div class="app-stack">
+        {% if cd.extraction_notes.interview_strengths %}
+        <div><strong>Interview strengths:</strong> {{ cd.extraction_notes.interview_strengths }}</div>
+        {% endif %}
+        {% if cd.extraction_notes.coverage_gaps %}
+        <div><strong>Coverage gaps:</strong> {{ cd.extraction_notes.coverage_gaps }}</div>
+        {% endif %}
+    </div>
+{% endcall %}
+{% endif %}
+
+<div class="app-actions">
+    <a href="{{ url_for('results_page') }}" class="pf-v6-c-button pf-m-primary">Continue to results</a>
+    <button type="button" class="pf-v6-c-button pf-m-secondary" onclick="if(confirm('Re-run clip extraction? Current clips will be replaced.')) document.getElementById('clips-form').submit();">Re-run extraction</button>
+</div>
+{% else %}
+{{ ui.empty_state("No clips yet", "Run clip extraction to continue.") }}
+
+<div class="app-actions">
+    <a href="{{ url_for('results_page') }}" class="pf-v6-c-button pf-m-primary">Continue to results</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    wireRunButton('clips-form', 'run-btn', 'Extracting clips...');
+
+    document.querySelectorAll('.pf-v6-c-tabs__link[role="tab"]').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+            var section = tab.getAttribute('data-section');
+            document.querySelectorAll('.pf-v6-c-tabs__link[role="tab"]').forEach(function (t) {
+                var isActive = t === tab;
+                t.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                t.setAttribute('tabindex', isActive ? '0' : '-1');
+                t.parentElement.classList.toggle('pf-m-current', isActive);
+            });
+            document.querySelectorAll('[role="tabpanel"]').forEach(function (panel) {
+                panel.hidden = panel.id !== 'panel-' + section;
+            });
+        });
+    });
+</script>
+{% endblock %}

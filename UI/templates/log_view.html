@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% set active_step = 'log_compare' %}
+
+{% block title %}{{ filename }} — Log Viewer{% endblock %}
+
+{% block content %}
+{{ ui.page_header(filename, "Raw processing log. Each line records a pipeline event with timestamp, session, and processor.", "Log Viewer") }}
+
+<style>
+.lv-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+.lv-back-link {
+    font-size: 13px;
+    color: #6a9dbf;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.lv-back-link:hover { color: #8bc0e0; }
+.lv-stats {
+    font-size: 12px;
+    color: #7f8994;
+    margin-left: auto;
+}
+.lv-log {
+    background: var(--pf-t--global--background--color--secondary--default, #161a1d);
+    border: 1px solid var(--pf-t--global--border--color--default, #3c3f42);
+    border-radius: 6px;
+    overflow: auto;
+    max-height: 72vh;
+}
+.lv-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    font-family: ui-monospace, "Cascadia Code", "Fira Code", monospace;
+    white-space: pre;
+}
+.lv-table tr:hover {
+    background: rgba(255,255,255,0.03);
+}
+.lv-num {
+    padding: 2px 12px 2px 14px;
+    color: #3c4a56;
+    user-select: none;
+    text-align: right;
+    width: 1%;
+    white-space: nowrap;
+    border-right: 1px solid rgba(255,255,255,0.06);
+    vertical-align: top;
+}
+.lv-line {
+    padding: 2px 14px;
+    color: #c8cdd2;
+    word-break: break-all;
+    white-space: pre-wrap;
+}
+/* Processor-label coloring */
+.lv-line .lv-tag-session     { color: #7f8994; }
+.lv-line .lv-tag-blocking    { color: #73bcf7; }
+.lv-line .lv-tag-chapter     { color: #b2a0ea; }
+.lv-line .lv-tag-summary     { color: #88c8f0; }
+.lv-line .lv-tag-questions   { color: #f0c060; }
+.lv-line .lv-tag-tuning      { color: #f0a060; }
+.lv-line .lv-tag-engagement  { color: #82c882; }
+.lv-line .lv-tag-clips       { color: #f07878; }
+</style>
+
+<div class="lv-toolbar">
+    <a href="{{ url_for('log_compare_page') }}" class="lv-back-link">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i> Log Compare
+    </a>
+    <span class="lv-stats">{{ lines | length }} lines</span>
+</div>
+
+<div class="lv-log">
+    <table class="lv-table" role="grid" aria-label="Log contents of {{ filename }}">
+        <tbody>
+            {% for line in lines %}
+            {% set text = line.rstrip('\n\r') %}
+            <tr>
+                <td class="lv-num">{{ loop.index }}</td>
+                <td class="lv-line">{{ text | log_colorize }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+## STANDARDIZED TAXONOMY
+
+All clips MUST be tagged using these exact categories for cross-interview querying:
+
+### MAIN TOPICS (Tag at least 1, up to 3 per clip)
+
+{{topics_numbered_bold}}
+
+### KEY {{subject|upper}} EVENTS (Tag if directly discussed)
+
+{{events_by_period}}

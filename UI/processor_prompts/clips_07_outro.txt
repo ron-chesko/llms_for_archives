@@ -1,0 +1,9 @@
+## EXAMPLE CLIP ENTRY
+
+```json
+{{clip_example_json}}
+```
+
+---
+
+Now extract ALL viable clips from the interview transcript and score them for the comprehensive clip database.

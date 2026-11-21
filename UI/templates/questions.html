@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% set active_step = 'questions' %}
+
+{% block title %}6. Questions — Pipeline Demo{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Step 6 — Question Detection", "Generate and review interviewer questions.", "Pipeline step") }}
+
+{% if questions_message %}
+{% call ui.alert("Question detection updated", "success") %}
+<p>{{ questions_message }}</p>
+{% endcall %}
+{% endif %}
+
+{% if state.questions_error %}
+{% call ui.alert("Question detection failed", "danger") %}
+<p>{{ state.questions_error }}</p>
+{% endcall %}
+{% endif %}
+
+{{ ui.status_card("Question review status", None, [
+    ("Detected questions", state.questions_stats.total if state.questions_stats else 0),
+    ("Verified", state.questions_stats.status.verified if state.questions_stats else 0),
+    ("Needs review", state.questions_stats.status.needs_review if state.questions_stats else 0),
+]) }}
+
+<form action="{{ url_for('questions_run') }}" method="post" id="questions-run-form" class="pf-v6-c-form app-stack">
+    {% call ui.advanced_section("Advanced detection and rewrite settings", not state.questions_rows, "Prompts and context controls.") %}
+    <div class="prompt-grid">
+        <div class="panel">
+            <div class="panel-label">Detection system prompt</div>
+            <textarea name="questions_sys_prompt" class="prompt-box">{{ state.questions_sys_prompt }}</textarea>
+        </div>
+        <div class="panel">
+            <div class="panel-label">Detection user prompt</div>
+            <textarea name="questions_user_prompt" class="prompt-box">{{ state.questions_user_prompt }}</textarea>
+        </div>
+        <div class="panel">
+            <div class="panel-label">Rewrite system prompt</div>
+            <textarea name="questions_rewrite_sys_prompt" class="prompt-box">{{ state.questions_rewrite_sys_prompt }}</textarea>
+        </div>
+        <div class="panel">
+            <div class="panel-label">Rewrite user prompt</div>
+            <textarea name="questions_rewrite_user_prompt" class="prompt-box">{{ state.questions_rewrite_user_prompt }}</textarea>
+        </div>
+    </div>
+    <div class="app-grid-3">
+        <div class="pf-v6-c-form__group">
+            <div class="pf-v6-c-form__group-label">
+                <label class="pf-v6-c-form__label" for="q-max-rows"><span class="pf-v6-c-form__label-text">Max rows with context</span></label>
+            </div>
+            <div class="pf-v6-c-form__group-control">
+                <span class="pf-v6-c-form-control"><input type="number" id="q-max-rows" name="questions_context_max_rows" min="0" max="40" value="{{ state.questions_context_max_rows }}"></span>
+            </div>
+        </div>
+        <div class="pf-v6-c-form__group">
+            <div class="pf-v6-c-form__group-label">
+                <label class="pf-v6-c-form__label" for="q-before-chars"><span class="pf-v6-c-form__label-text">Before chars per row</span></label>
+            </div>
+            <div class="pf-v6-c-form__group-control">
+                <span class="pf-v6-c-form-control"><input type="number" id="q-before-chars" name="questions_context_before_chars" min="0" max="600" value="{{ state.questions_context_before_chars }}"></span>
+            </div>
+        </div>
+        <div class="pf-v6-c-form__group">
+            <div class="pf-v6-c-form__group-label">
+                <label class="pf-v6-c-form__label" for="q-after-chars"><span class="pf-v6-c-form__label-text">After chars per row</span></label>
+            </div>
+            <div class="pf-v6-c-form__group-control">
+                <span class="pf-v6-c-form-control"><input type="number" id="q-after-chars" name="questions_context_after_chars" min="0" max="600" value="{{ state.questions_context_after_chars }}"></span>
+            </div>
+        </div>
+    </div>
+    {% endcall %}
+
+    <div class="app-actions">
+        <button type="submit" class="pf-v6-c-button pf-m-primary" id="run-btn">{% if state.questions %}<i class="fas fa-check app-btn-check" aria-hidden="true"></i> {% endif %}Run question detection</button>
+        <a href="{{ url_for('summarization_page') }}" class="pf-v6-c-button pf-m-secondary">Back to summary</a>
+    </div>
+</form>
+
+<form id="questions-form" action="{{ url_for('questions_update') }}" method="post" class="pf-v6-c-form app-stack">
+    <input type="hidden" name="edited_output" id="edited-output" value="">
+
+    <section class="pf-v6-c-card">
+        <div class="pf-v6-c-card__header">
+            <div class="pf-v6-c-card__title">
+                <h2 class="pf-v6-c-card__title-text pf-v6-c-title pf-m-lg">Question output</h2>
+            </div>
+        </div>
+        <div class="pf-v6-c-card__body app-stack">
+            {% if state.questions_stats %}
+            <div class="pf-v6-c-label-group">
+                <span class="pf-v6-c-label pf-m-blue pf-m-compact"><span class="pf-v6-c-label__content">Total {{ state.questions_stats.total }}</span></span>
+                <span class="pf-v6-c-label pf-m-green pf-m-compact"><span class="pf-v6-c-label__content">High {{ state.questions_stats.confidence.high }}</span></span>
+                <span class="pf-v6-c-label pf-m-orange pf-m-compact"><span class="pf-v6-c-label__content">Needs review {{ state.questions_stats.status.needs_review }}</span></span>
+                <span class="pf-v6-c-label pf-m-grey pf-m-compact"><span class="pf-v6-c-label__content">Rejected {{ state.questions_stats.status.rejected }}</span></span>
+            </div>
+            {% endif %}
+
+            {% if state.questions_rows and state.questions_rows|length > 0 %}
+            <div class="app-scroll-x">
+                <table class="questions-table">
+                    <thead>
+                        <tr>
+                            <th>Question</th>
+                            <th>Timestamp</th>
+                            <th>Confidence</th>
+                            <th>Status</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for q in state.questions_rows %}
+                        <tr data-question-id="{{ q.id }}">
+                            <td>
+                                <textarea class="question-text" rows="2">{{ q.question_text }}</textarea>
+                                {% if (q.original_question_text and q.original_question_text != q.question_text) or q.rewrite_applied or q.context_before or q.context_after %}
+                                <details class="app-compact-details">
+                                    <summary>Rewrite details</summary>
+                                    {% if q.original_question_text and q.original_question_text != q.question_text %}
+                                    <div class="app-muted app-mt-sm">Original: {{ q.original_question_text }}</div>
+                                    {% endif %}
+                                    {% if q.rewrite_applied %}
+                                    <div class="app-muted app-mt-xs">Readability rewrite applied{% if q.rewrite_notes %}: {{ q.rewrite_notes }}{% endif %}</div>
+                                    {% endif %}
+                                    {% if q.context_chapter_title %}
+                                    <div class="app-muted app-mt-xs">Chapter: {{ q.context_chapter_title }}</div>
+                                    {% endif %}
+                                    {% if q.context_before %}
+                                    <div class="app-mt-xs"><strong>Before:</strong> {{ q.context_before }}</div>
+                                    {% endif %}
+                                    {% if q.context_after %}
+                                    <div class="app-mt-xs"><strong>After:</strong> {{ q.context_after }}</div>
+                                    {% endif %}
+                                </details>
+                                {% endif %}
+                            </td>
+                            <td class="mono">{{ q.start_time | hms }} → {{ q.end_time | hms }}</td>
+                            <td>
+                                <span class="confidence-dot confidence-{{ q.confidence_band }}"></span>
+                                <span class="mono">{{ '%.2f'|format(q.confidence) }}</span>
+                            </td>
+                            <td>
+                                <select class="question-status">
+                                    <option value="unreviewed" {% if q.status == 'unreviewed' %}selected{% endif %}>Unreviewed</option>
+                                    <option value="verified" {% if q.status == 'verified' %}selected{% endif %}>Verified</option>
+                                    <option value="needs_review" {% if q.status == 'needs_review' %}selected{% endif %}>Needs review</option>
+                                    <option value="rejected" {% if q.status == 'rejected' %}selected{% endif %}>Rejected</option>
+                                </select>
+                            </td>
+                            <td><textarea class="question-notes" rows="2">{{ q.notes or '' }}</textarea></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="app-actions">
+                <button type="submit" class="pf-v6-c-button pf-m-primary">Save question edits</button>
+                <button type="button" class="pf-v6-c-button pf-m-secondary" onclick="if(confirm('Re-run detection? Current questions will be replaced.')) document.getElementById('questions-run-form').submit();">Re-run detection</button>
+            </div>
+            {% else %}
+            {{ ui.empty_state("No interviewer questions yet", "Run question detection to populate this review table.") }}
+            {% endif %}
+        </div>
+    </section>
+</form>
+<div class="app-actions">
+    <a href="{{ url_for('tuning_page') }}" class="pf-v6-c-button pf-m-primary">Continue to tuning</a>
+    <a href="{{ url_for('summarization_page') }}" class="pf-v6-c-button pf-m-secondary">Back to summarization</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const sourceRows = {{ state.questions_rows | tojson if state.questions_rows else '[]' }};
+
+    function collectRows() {
+        const rows = [];
+        document.querySelectorAll('tr[data-question-id]').forEach((rowEl) => {
+            const id = rowEl.dataset.questionId;
+            const questionText = rowEl.querySelector('.question-text')?.value || '';
+            const status = rowEl.querySelector('.question-status')?.value || 'unreviewed';
+            const notes = rowEl.querySelector('.question-notes')?.value || '';
+            const sourceRow = sourceRows.find((q) => q.id === id);
+            if (!sourceRow) return;
+            rows.push({ ...sourceRow, question_text: questionText, status, notes });
+        });
+        return rows;
+    }
+
+    const form = document.getElementById('questions-form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const expectedCount = document.querySelectorAll('tr[data-question-id]').length;
+            const rows = collectRows();
+            if (expectedCount > 0 && rows.length === 0) {
+                e.preventDefault();
+                alert('Could not collect question edits — please try again or refresh the page.');
+                return;
+            }
+            document.getElementById('edited-output').value = JSON.stringify(rows);
+        });
+    }
+
+    wireRunButton('questions-run-form', 'run-btn', 'Running...');
+</script>
+{% endblock %}

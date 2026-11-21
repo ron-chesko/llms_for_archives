@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% set active_step = 'batch' %}
+
+{% block title %}Batch Processing — Pipeline Demo{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Batch Processing", "Monitor long-running interviews with clear overall progress, current stage, and queue visibility.", "Live processing") }}
+
+<section class="pf-v6-c-card" id="progress-panel">
+    <div class="pf-v6-c-card__header">
+        <div class="pf-v6-c-card__title">
+            <h2 class="pf-v6-c-card__title-text pf-v6-c-title pf-m-lg">Overall progress</h2>
+        </div>
+    </div>
+    <div class="pf-v6-c-card__body app-stack">
+        <div>
+            <div id="progress-text" class="app-masthead-value">Starting...</div>
+        </div>
+        <div class="pf-v6-c-progress" id="batch-progress" role="progressbar" aria-label="Batch progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="pf-v6-c-progress__description" id="progress-count">0 / 0 interviews</div>
+            <div class="pf-v6-c-progress__status" aria-hidden="true">
+                <span class="pf-v6-c-progress__measure" id="progress-percent">0%</span>
+            </div>
+            <div class="pf-v6-c-progress__bar" role="presentation">
+                <div class="pf-v6-c-progress__indicator" id="progress-fill" style="width: 0%;"></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="pf-v6-c-card">
+    <div class="pf-v6-c-card__header">
+        <div class="pf-v6-c-card__title">
+            <h2 class="pf-v6-c-card__title-text pf-v6-c-title pf-m-lg">Interview queue</h2>
+        </div>
+    </div>
+    <div class="pf-v6-c-card__body">
+        <div id="interview-queue"></div>
+    </div>
+</section>
+
+<div id="done-actions" class="app-actions app-hidden">
+    <a href="{{ url_for('batch_results') }}" class="pf-v6-c-button pf-m-primary">View all results</a>
+    <a href="{{ url_for('batch_download') }}" class="pf-v6-c-button pf-m-secondary">Download ZIP</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const progressText = document.getElementById('progress-text');
+    const progress = document.getElementById('batch-progress');
+    const progressFill = document.getElementById('progress-fill');
+    const progressPercent = document.getElementById('progress-percent');
+    const progressCount = document.getElementById('progress-count');
+    const interviewQueue = document.getElementById('interview-queue');
+    const doneActions = document.getElementById('done-actions');
+    const resultsBaseUrl = '{{ url_for("batch_results") }}';
+
+    function escapeHtml(str) {
+        const d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+    }
+
+    function renderQueue(data) {
+        const p = data.progress;
+        if (!p) return;
+
+        const order = data.interview_order || [];
+        const completed = p.completed || [];
+        const completedSet = new Set(completed);
+        const currentName = p.current_name || '';
+        const currentStep = p.current_step || '';
+        const isRunning = data.running;
+        let html = '';
+
+        for (let i = 0; i < order.length; i++) {
+            const name = order[i];
+            let statusClass = 'queue-item--queued';
+            let statusIcon = '<span>' + (i + 1) + '</span>';
+            let statusLabel = 'Queued';
+            let extraHtml = '';
+
+            if (completedSet.has(name)) {
+                statusClass = 'queue-item--completed';
+                statusIcon = '<i class="fas fa-check" aria-hidden="true"></i>';
+                statusLabel = 'Completed';
+                extraHtml = '<a href="' + resultsBaseUrl + '?i=' + encodeURIComponent(name) + '&from=progress" class="queue-view-btn">View output</a>';
+            } else if (isRunning && name === currentName) {
+                statusClass = 'queue-item--active';
+                statusIcon = '<span class="queue-spinner"></span>';
+                statusLabel = escapeHtml(currentStep);
+                extraHtml = '<a href="' + resultsBaseUrl + '?i=' + encodeURIComponent(name) + '&from=progress" class="queue-view-btn">View partial result</a>';
+            }
+
+            html += '<div class="queue-item ' + statusClass + '">'
+                + '<div class="queue-item-left">'
+                +   '<div class="queue-item-icon">' + statusIcon + '</div>'
+                +   '<div class="queue-item-info">'
+                +     '<div class="queue-item-name">' + escapeHtml(name) + '</div>'
+                +     '<span class="queue-status-text">' + statusLabel + '</span>'
+                +   '</div>'
+                + '</div>'
+                + '<div class="queue-item-right">' + extraHtml + '</div>'
+                + '</div>';
+        }
+
+        interviewQueue.innerHTML = html;
+    }
+
+    function poll() {
+        fetch('{{ url_for("batch_status") }}')
+            .then(r => r.json())
+            .then(data => {
+                if (!data.progress) {
+                    progressText.textContent = 'No batch job found.';
+                    return;
+                }
+
+                const p = data.progress;
+                const completed = (p.completed || []).length;
+                const pct = p.total > 0 ? Math.round((completed / p.total) * 100) : 0;
+                const visualPct = pct < 100 ? Math.max(pct, 12) : pct;
+
+                requestAnimationFrame(() => {
+                    progressFill.style.width = visualPct + '%';
+                });
+                progress.setAttribute('aria-valuenow', String(pct));
+                progressPercent.textContent = pct + '%';
+                progressCount.textContent = completed + ' / ' + p.total + ' interviews';
+
+                if (data.running) {
+                    progressText.textContent = 'Processing: ' + p.current_name;
+                } else {
+                    progressText.textContent = 'Batch complete';
+                    progressFill.style.width = '100%';
+                    progress.setAttribute('aria-valuenow', '100');
+                    progressPercent.textContent = '100%';
+                    doneActions.classList.remove('app-hidden');
+                }
+
+                renderQueue(data);
+
+                if (data.running) {
+                    setTimeout(poll, 2000);
+                }
+            })
+            .catch(() => {
+                progressText.textContent = 'Polling failed. Retrying shortly.';
+                setTimeout(poll, 5000);
+            });
+    }
+
+    poll();
+</script>
+{% endblock %}

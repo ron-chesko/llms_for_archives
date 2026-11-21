@@ -1,0 +1,276 @@
+{
+  "slug": "fly_fishing",
+  "name": "Fly Fishing Oral History (WWU)",
+  "description": "Oral histories from Western Washington University Libraries' fly fishing collection: anglers, fly tiers, writers, publishers and collectors, mostly from the Pacific Northwest.",
+  "status": "draft",
+  "subject": "fly fishing",
+  "subject_title": "Fly Fishing",
+  "subject_article": "a",
+  "community_term": "angling community",
+  "participant_term": "angler",
+  "participation_term": "fishing",
+  "evaluator_specialty": "the history and culture of fly fishing, especially steelhead and salmon fly fishing in the Pacific Northwest",
+  "history_scope": "Fly fishing history and angling culture (1930s-present), with emphasis on the Pacific Northwest and British Columbia",
+  "activity_examples": "fly patterns, casting and presentation, reading water",
+  "self_context_example": "the Washington Steelhead Fly Fishers, which is a club...",
+  "topic_flow_example": "how they started fishing -> favorite rivers and memorable fish -> flies, tackle and technique -> conservation and the future of the sport",
+  "summary_style_example": "Amato hooked his first steelhead as a sixth-grader in Kellogg Creek outside Portland, and later learned to fish a floating line on the Deschutes after two friends hooked ten fish beside him while he caught none.",
+  "known_figures_examples": "Roderick Haig-Brown, Vince Marinaro, Syd Glasso",
+  "name_example_correct": "Haig-Brown",
+  "name_example_garbled": "Hague Brown",
+  "name_example_wrong": "Lee Wulff",
+  "feedback_add_example": "Alevras worked one Kispiox steelhead for an hour and 50 minutes before it took the fly he started with",
+  "topics": [
+    "Early Life & Learning to Fish",
+    "Conservation, Fish Runs & the Future of the Sport",
+    "Rivers, Places & Memorable Days on the Water",
+    "Fly Tying, Tackle & Technique",
+    "Angling Literature, Publishing & Collecting",
+    "Clubs, Mentors & the Angling Community"
+  ],
+  "events": [
+    {
+      "name": "Roderick Haig-Brown's Angling Writing",
+      "date": "1930s-1970s",
+      "period": "Before 1960"
+    },
+    {
+      "name": "Greased-Line Method for Salmon and Steelhead",
+      "date": "1930s",
+      "period": "Before 1960"
+    },
+    {
+      "name": "Founding of Trout Unlimited",
+      "date": "1959",
+      "period": "Before 1960"
+    },
+    {
+      "name": "Founding of the Federation of Fly Fishers",
+      "date": "1965",
+      "period": "1960s-1970s"
+    },
+    {
+      "name": "Rise of Northwest Fishing Magazines and Book Publishing",
+      "date": "1967+",
+      "period": "1960s-1970s"
+    },
+    {
+      "name": "Boldt Decision on Tribal Fishing Rights",
+      "date": "1974",
+      "period": "1960s-1970s"
+    },
+    {
+      "name": "Shift from Fiberglass to Graphite Rods",
+      "date": "1970s",
+      "period": "1960s-1970s"
+    },
+    {
+      "name": "Spey and Two-Handed Rod Revival",
+      "date": "1990s",
+      "period": "1980s-1990s"
+    },
+    {
+      "name": "Endangered Species Act Listings of Steelhead",
+      "date": "1997+",
+      "period": "1980s-1990s"
+    },
+    {
+      "name": "Internet and the Decline of Print Fishing Media",
+      "date": "2000s+",
+      "period": "2000s-present"
+    },
+    {
+      "name": "Elwha River Dam Removal",
+      "date": "2011-2014",
+      "period": "2000s-present"
+    },
+    {
+      "name": "Steelhead Run Declines and Changing Ocean Conditions",
+      "date": "",
+      "period": "Ongoing"
+    },
+    {
+      "name": "Hatchery vs. Wild Steelhead Management",
+      "date": "",
+      "period": "Ongoing"
+    },
+    {
+      "name": "River Habitat Loss and Development",
+      "date": "",
+      "period": "Ongoing"
+    }
+  ],
+  "clip_example_events": [
+    "Elwha River Dam Removal",
+    "Steelhead Run Declines and Changing Ocean Conditions"
+  ],
+  "clip_example_keywords": [
+    "Elwha River",
+    "dam removal",
+    "wild steelhead",
+    "tribal conservation",
+    "conservation ethic"
+  ],
+  "clip_example_json": "{\n  \"clip_id\": \"ALEVRAS_007\",\n  \"clip_title\": \"An Hour and Fifty Minutes Over One Kispiox Steelhead\",\n  \"duration\": \"02:04\",\n  \"timestamp_start\": \"00:26:49,100\",\n  \"timestamp_end\": \"00:28:53,500\",\n  \"segment_start\": 252,\n  \"segment_end\": 271,\n  \"scores\": {\n    \"total_score\": 86,\n    \"topic_event_coverage\": {\n      \"topic_relevance\": 23,\n      \"event_specificity\": 16,\n      \"total\": 39\n    },\n    \"engagement_quality\": {\n      \"narrative_power\": 19,\n      \"emotional_resonance\": 14,\n      \"accessibility\": 14,\n      \"total\": 47\n    }\n  },\n  \"thematic_tags\": {\n    \"main_topics\": [\n      \"Rivers, Places & Memorable Days on the Water\",\n      \"Fly Tying, Tackle & Technique\"\n    ],\n    \"key_events\": [],\n    \"additional_keywords\": [\n      \"Kispiox River\",\n      \"wild steelhead\",\n      \"dry fly\",\n      \"presentation\",\n      \"Skeena system\",\n      \"patience\"\n    ]\n  },\n  \"content_summary\": {\n    \"clip_type\": \"personal_narrative\",\n    \"primary_focus\": \"Angler's most meaningful fish: a steelhead he worked for nearly two hours on the Kispiox River\",\n    \"key_details\": [\n      \"Lost a steelhead on a dry fly, returned the next day and raised the same fish\",\n      \"Changed flies and presentations for an hour and 50 minutes before it took the original fly\",\n      \"Landed a buck of about 24 pounds, more satisfying than a 30-pound fish the day before\"\n    ],\n    \"why_valuable\": \"Captures the steelhead fly fisher's ethic that difficulty, not numbers or size, gives a fish its meaning.\"\n  },\n  \"engagement_assessment\": {\n    \"narrative_structure\": \"Sets up a lost fish, returns to the same spot, builds through repeated refusals, resolves with the take and a reflection on why\",\n    \"emotional_tone\": \"Quiet, reflective, intensely focused\",\n    \"standout_moment\": {\n      \"description\": \"The fish finally takes the original fly with a rise so subtle it suggested a small trout\",\n      \"timestamp\": \"00:27:39,100\",\n      \"segment\": 260\n    }\n  },\n  \"transcript_excerpts\": {\n    \"opening_lines\": {\n      \"text\": \"If I was to pick one fish or experience that was most important in my life it would be a steelhead caught on the Kispiox River.\",\n      \"segment\": 252,\n      \"timestamp\": \"00:26:49,100\"\n    },\n    \"key_moment\": {\n      \"text\": \"I continued fishing for that fish for the next hour and 50 minutes.\",\n      \"segment\": 259,\n      \"timestamp\": \"00:27:33,900\"\n    },\n    \"closing_lines\": {\n      \"text\": \"There is something special about working hard to catch fish.\",\n      \"segment\": 271,\n      \"timestamp\": \"00:28:47,900\"\n    }\n  },\n  \"technical_notes\": {\n    \"content_warnings\": [],\n    \"editorial_notes\": \"Timestamps are estimated (transcript imported from PDF); confirm against the recording before publishing\",\n    \"standalone_quality\": \"excellent\"\n  }\n}",
+  "broad_terms": {
+    "fly fishing": 0.4,
+    "fishing": 0.4,
+    "angling": 0.3,
+    "fish": 0.3,
+    "outdoors": 0.3,
+    "nature": 0.3,
+    "recreation": 0.3,
+    "sport": 0.2,
+    "rivers": 0.2,
+    "conservation": 0.2,
+    "steelhead": 0.1,
+    "politics": 0.4,
+    "history": 0.4,
+    "society": 0.4,
+    "community": 0.2,
+    "education": 0.2,
+    "leadership": 0.2
+  },
+  "broad_substrings": [
+    "fishing",
+    "angling"
+  ],
+  "broad_terms_examples": [
+    "fly fishing",
+    "fishing",
+    "angling"
+  ],
+  "keyword_source": "profile",
+  "vocabulary": [
+    {
+      "term": "steelhead",
+      "definition": "Sea-run rainbow trout that return from the ocean to rivers to spawn"
+    },
+    {
+      "term": "summer steelhead",
+      "definition": "Steelhead that enter rivers in summer and fall"
+    },
+    {
+      "term": "winter steelhead",
+      "definition": "Steelhead that enter rivers in winter and spring"
+    },
+    {
+      "term": "wild steelhead",
+      "definition": "Steelhead born in the river, as opposed to hatchery-raised fish"
+    },
+    {
+      "term": "hatchery steelhead",
+      "definition": "Steelhead raised in a hatchery and released as juveniles"
+    },
+    {
+      "term": "smolt",
+      "definition": "Young salmon or steelhead migrating downstream to the ocean"
+    },
+    {
+      "term": "sea-run cutthroat trout",
+      "definition": "Cutthroat trout that migrate between rivers and salt water"
+    },
+    {
+      "term": "Chinook salmon",
+      "definition": "Largest Pacific salmon; also called king salmon"
+    },
+    {
+      "term": "Coho salmon",
+      "definition": "Pacific salmon also called silver salmon"
+    },
+    {
+      "term": "Atlantic salmon",
+      "definition": "Salmon of the North Atlantic; long tradition of fly fishing in Britain and eastern Canada"
+    },
+    {
+      "term": "floating line",
+      "definition": "Fly line that floats; also called a dry line"
+    },
+    {
+      "term": "sink-tip line",
+      "definition": "Fly line whose front section sinks to get the fly deeper"
+    },
+    {
+      "term": "greased-line fishing",
+      "definition": "Swinging a fly just under the surface on a floating line, after A.H.E. Wood's salmon method"
+    },
+    {
+      "term": "swinging the fly",
+      "definition": "Casting across the current and letting the fly sweep downstream"
+    },
+    {
+      "term": "dry fly",
+      "definition": "Fly fished floating on the surface"
+    },
+    {
+      "term": "wet fly",
+      "definition": "Fly fished below the surface"
+    },
+    {
+      "term": "nymph",
+      "definition": "Fly imitating the underwater stage of an aquatic insect"
+    },
+    {
+      "term": "terrestrial patterns",
+      "definition": "Flies imitating land insects such as ants, beetles and hoppers"
+    },
+    {
+      "term": "fly tying",
+      "definition": "Making flies from hooks, fur, feathers and thread"
+    },
+    {
+      "term": "spey rod",
+      "definition": "Long two-handed fly rod used for spey casting on big rivers"
+    },
+    {
+      "term": "switch rod",
+      "definition": "Fly rod that can be cast with one or two hands"
+    },
+    {
+      "term": "drift boat",
+      "definition": "Rowed river boat used to fish while floating downstream"
+    },
+    {
+      "term": "jet boat",
+      "definition": "Motorized river boat that can run upstream through shallow water"
+    },
+    {
+      "term": "drift fishing",
+      "definition": "Gear method of bouncing bait or lures along the river bottom"
+    },
+    {
+      "term": "chalk stream",
+      "definition": "Clear, spring-fed English river such as the Test or Itchen"
+    },
+    {
+      "term": "spring creek",
+      "definition": "Spring-fed stream with steady flows and selective trout"
+    },
+    {
+      "term": "still water",
+      "definition": "Lakes and ponds, as opposed to rivers"
+    },
+    {
+      "term": "catch and release",
+      "definition": "Releasing fish alive after landing them"
+    },
+    {
+      "term": "Deschutes River",
+      "definition": "Central Oregon river famous for summer steelhead and trout"
+    },
+    {
+      "term": "Skeena system",
+      "definition": "Northern British Columbia rivers including the Kispiox, Babine and Bulkley-Morice"
+    },
+    {
+      "term": "angling book collecting",
+      "definition": "Collecting rare and historic fishing books and periodicals"
+    },
+    {
+      "term": "fishing clubs",
+      "definition": "Angling clubs and organizations such as the Washington Steelhead Fly Fishers"
+    }
+  ],
+  "facts_file": null,
+  "facts": {}
+}

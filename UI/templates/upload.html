@@ -1,0 +1,365 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% set active_step = 'upload' %}
+
+{% block title %}1. Upload — Pipeline Demo{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Step 1 — Upload and Blocking", "Choose a transcript source and run blocking.", "Pipeline entry") }}
+
+{{ ui.status_card("Current session", None, [
+    ("Loaded file", "Bundled sample interview" if state.using_sample else (state.srt_path.rsplit('\\', 1)[-1] if state.srt_path else "None")),
+    ("Block size", state.block_size),
+    ("Questions", "Enabled" if state.steps_enabled.questions else "Disabled"),
+    ("Engagement", "Enabled" if state.steps_enabled.engagement else "Disabled"),
+    ("Clips", "Enabled" if state.steps_enabled.clips else "Disabled"),
+]) }}
+
+{% if api_key_error %}
+{% set _is_key_error = 'API key' in api_key_error or 'api key' in api_key_error %}
+{% call ui.alert("API key required" if _is_key_error else "Upload error", "danger") %}
+<p>{{ api_key_error }}</p>
+{% endcall %}
+{% endif %}
+
+<form action="{{ url_for('upload_run') }}" method="post" enctype="multipart/form-data" id="upload-form" class="pf-v6-c-form app-stack">
+    <section class="pf-v6-c-card">
+        <div class="pf-v6-c-card__header">
+            <div class="pf-v6-c-card__title">
+                <h2 class="pf-v6-c-card__title-text pf-v6-c-title pf-m-lg">Interview source</h2>
+            </div>
+        </div>
+        <div class="pf-v6-c-card__body app-stack">
+            <div class="app-grid-2">
+                <div class="pf-v6-c-form__group">
+                    <div class="pf-v6-c-form__group-label">
+                        {{ ui.label_with_info("OpenAI API key", "Stored only for this browser session. Leave blank to keep the current session key.", "api-key-input") }}
+                    </div>
+                    <div class="pf-v6-c-form__group-control">
+                        <span class="pf-v6-c-form-control"><input
+                            id="api-key-input"
+                            type="password"
+                            name="api_key"
+                            placeholder="{% if dev_mode %}Not required in dev mode{% else %}Paste an OpenAI API key{% endif %}"
+                            autocomplete="off"
+                            {% if not api_key_present and not dev_mode %}required{% endif %}
+                            {% if dev_mode %}disabled{% endif %}
+                        ></span>
+                        {% if dev_mode %}
+                        <p class="pf-v6-c-form__helper-text">Dev mode is on.</p>
+                        {% elif api_key_present %}
+                        <p class="pf-v6-c-form__helper-text">Current key: {{ api_key_masked }}</p>
+                        {% endif %}
+                        <div class="app-actions">
+                            <a href="https://platform.openai.com/settings/organization/api-keys" target="_blank" rel="noopener noreferrer" class="pf-v6-c-button pf-m-secondary">Get API key</a>
+                            {# <a href="https://help.openai.com/en/articles/4936850-where-do-i-find-my-openai-api-key" target="_blank" rel="noopener noreferrer" class="pf-v6-c-button pf-m-secondary">Where to find it</a> #}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pf-v6-c-form__group">
+                    <div class="pf-v6-c-form__group-label">
+                        {{ ui.label_with_info("Video preview URL", "Optional. Enables contextual video embeds on TOC, chapter, summary, and clip screens.", "youtube-url") }}
+                    </div>
+                    <div class="pf-v6-c-form__group-control">
+                        <span class="pf-v6-c-form-control"><input id="youtube-url" type="url" name="youtube_url" value="{{ state.youtube_url }}" placeholder="https://www.youtube.com/watch?v=..."></span>
+                    </div>
+                </div>
+            </div>
+
+            <label class="app-row-center-gap">
+                <input type="checkbox" name="use_sample" id="use-sample-checkbox">
+                <span>Use the bundled Amos C. Brown sample interview instead of uploading a ZIP.</span>
+            </label>
+
+            <label class="app-row-center-gap">
+                <input type="checkbox" name="use_transcripts" id="use-transcripts-checkbox">
+                <span>Use the bundled batch of 4 sample interviews instead of uploading a ZIP.</span>
+            </label>
+
+            <input type="file" name="srt_file" id="srt-input" accept=".zip" required class="app-file-input-hidden" aria-hidden="true" tabindex="-1">
+            <div class="pf-v6-c-file-upload" id="upload-zone">
+                <div class="upload-zone">
+                    <div class="upload-label" id="file-label"><strong>Click or drag and drop</strong> a ZIP file containing transcript data</div>
+                    <button type="button" class="pf-v6-c-button pf-m-secondary" id="file-browse-btn">Choose file</button>
+                </div>
+                <div class="pf-v6-c-file-upload__helper-text">ZIP transcript input</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pf-v6-c-card">
+        <div class="pf-v6-c-card__header">
+            <div class="pf-v6-c-card__title">
+                <h2 class="pf-v6-c-card__title-text pf-v6-c-title pf-m-lg">Processing controls</h2>
+            </div>
+        </div>
+        <div class="pf-v6-c-card__body app-stack">
+            <div class="pf-v6-c-form__group">
+                <div class="pf-v6-c-form__group-label">
+                    <label class="pf-v6-c-form__label" id="block-size-label">
+                        <span class="pf-v6-c-form__label-text">Segments per block</span>
+                        {{ ui.info_tip("Larger blocks create fewer, longer chapters. Smaller blocks create more granular topics. Default 23 works well for most interviews.", "Segments per block help") }}
+                    </label>
+                </div>
+                <div class="pf-v6-c-form__group-control">
+                    <div class="app-slider-row">
+                        <div class="pf-v6-c-slider" id="block-size-slider"
+                            style="--pf-v6-c-slider--value: {{ ((state.block_size - 10) / 70 * 100) | round(2) }}%">
+                            <div class="pf-v6-c-slider__main">
+                                <div class="pf-v6-c-slider__rail">
+                                    <div class="pf-v6-c-slider__rail-track"></div>
+                                </div>
+                                <div class="pf-v6-c-slider__thumb"
+                                    role="slider"
+                                    tabindex="0"
+                                    aria-labelledby="block-size-label"
+                                    aria-valuemin="10"
+                                    aria-valuemax="80"
+                                    aria-valuenow="{{ state.block_size }}"
+                                    aria-valuetext="{{ state.block_size }} segments per block">
+                                </div>
+                            </div>
+                        </div>
+                        <span class="app-slider-value" id="block-size-val" aria-hidden="true">{{ state.block_size }}</span>
+                    </div>
+                    <input type="hidden" name="block_size" id="block-size-input" value="{{ state.block_size }}">
+                </div>
+            </div>
+
+            <div class="app-grid-3">
+                <label class="chapter-card pf-v6-u-display-block{% if not state.steps_enabled.questions %} app-inactive{% endif %}">
+                    <div class="app-row-label">
+                        <input type="checkbox" name="enable_questions" {% if state.steps_enabled.questions %}checked{% endif %}>
+                        <strong>Question Detection</strong>{{ ui.info_tip("Identifies interviewer questions and places review after summary generation.", "Question detection help") }}
+                    </div>
+                </label>
+
+                <label class="chapter-card pf-v6-u-display-block{% if not state.steps_enabled.engagement %} app-inactive{% endif %}">
+                    <div class="app-row-label">
+                        <input type="checkbox" name="enable_engagement" {% if state.steps_enabled.engagement %}checked{% endif %}>
+                        <strong>Engagement Scoring</strong>{{ ui.info_tip("Adds narrative, historical, emotional, and accessibility scoring with extra API usage.", "Engagement scoring help") }}
+                    </div>
+                </label>
+
+                <label class="chapter-card pf-v6-u-display-block{% if not state.steps_enabled.clips %} app-inactive{% endif %}">
+                    <div class="app-row-label">
+                        <input type="checkbox" name="enable_clips" {% if state.steps_enabled.clips %}checked{% endif %}>
+                        <strong>Clip Extraction</strong>{{ ui.info_tip("Finds and scores viable clips for playlists, exhibits, and educational use.", "Clip extraction help") }}
+                    </div>
+                </label>
+            </div>
+            <input type="hidden" name="question_placement" value="after_summary">
+        </div>
+    </section>
+
+    <div class="app-actions">
+        <button type="submit" class="pf-v6-c-button pf-m-primary" id="run-btn">{% if state.text_blocks %}<i class="fas fa-check app-btn-check" aria-hidden="true"></i> {% endif %}Run blocking</button>
+    </div>
+</form>
+
+{% if state.srt_path %}
+{{ ui.status_card("Loaded transcript", None, [
+    ("Source", "Bundled sample interview" if state.using_sample else state.srt_path),
+    ("Segments", state.segments|length if state.segments else "N/A"),
+    ("Text blocks", state.text_blocks|length if state.text_blocks else "N/A"),
+    ("Block size", state.block_size),
+]) }}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const fileInput = document.getElementById('srt-input');
+    const fileLabel = document.getElementById('file-label');
+    const sampleCheckbox = document.getElementById('use-sample-checkbox');
+    const transcriptsCheckbox = document.getElementById('use-transcripts-checkbox');
+    const uploadZone = document.getElementById('upload-zone');
+    const browseBtn = document.getElementById('file-browse-btn');
+
+    browseBtn.addEventListener('click', function () {
+        fileInput.click();
+    });
+
+    function isBundledSelected() {
+        return sampleCheckbox.checked || transcriptsCheckbox.checked;
+    }
+
+    function setZoneActive(isActive) {
+        if (isBundledSelected()) return;
+        const zone = uploadZone.querySelector('.upload-zone');
+        zone.style.borderColor = isActive ? 'var(--pf-t--global--color--brand--default)' : '';
+        zone.style.backgroundColor = isActive ? 'var(--pf-t--global--background--color--secondary--hover)' : '';
+    }
+
+    function showDefaultLabel() {
+        fileLabel.innerHTML = '<strong>Click or drag and drop</strong> a ZIP file containing transcript data';
+    }
+
+    function applySelectedFile(file) {
+        if (!file) return;
+        const isZip = file.name.toLowerCase().endsWith('.zip');
+        if (!isZip) {
+            fileInput.value = '';
+            fileLabel.innerHTML = '<strong>Invalid file.</strong> Please use a ZIP file';
+            return;
+        }
+        fileLabel.innerHTML = '<strong>' + file.name + '</strong>';
+    }
+
+    function updateSourceMode() {
+        const zone = uploadZone.querySelector('.upload-zone');
+        if (isBundledSelected()) {
+            fileInput.required = false;
+            fileInput.value = '';
+            zone.style.opacity = '0.65';
+            uploadZone.classList.add('app-inactive');
+            browseBtn.disabled = true;
+            if (sampleCheckbox.checked) {
+                fileLabel.innerHTML = '<strong>Bundled sample selected</strong> — no upload needed';
+            } else {
+                fileLabel.innerHTML = '<strong>Bundled batch selected</strong> — no upload needed';
+            }
+        } else {
+            fileInput.required = true;
+            zone.style.opacity = '1';
+            uploadZone.classList.remove('app-inactive');
+            browseBtn.disabled = false;
+            showDefaultLabel();
+        }
+    }
+
+    function updateOptionalModuleCards() {
+        document.querySelectorAll('.app-grid-3 .chapter-card input[type="checkbox"]').forEach(function (checkbox) {
+            checkbox.closest('.chapter-card')?.classList.toggle('app-inactive', !checkbox.checked);
+        });
+    }
+
+    // Make checkboxes mutually exclusive
+    sampleCheckbox.addEventListener('change', function() {
+        if (this.checked) transcriptsCheckbox.checked = false;
+        updateSourceMode();
+    });
+    transcriptsCheckbox.addEventListener('change', function() {
+        if (this.checked) sampleCheckbox.checked = false;
+        updateSourceMode();
+    });
+    document.querySelectorAll('.app-grid-3 .chapter-card input[type="checkbox"]').forEach(function (checkbox) {
+        checkbox.addEventListener('change', updateOptionalModuleCards);
+    });
+
+    fileInput.addEventListener('change', function() {
+        if (this.files.length > 0) {
+            applySelectedFile(this.files[0]);
+        } else if (!isBundledSelected()) {
+            showDefaultLabel();
+        }
+    });
+
+    ['dragenter', 'dragover'].forEach(function(eventName) {
+        uploadZone.addEventListener(eventName, function(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            setZoneActive(true);
+        });
+    });
+
+    ['dragleave', 'dragend'].forEach(function(eventName) {
+        uploadZone.addEventListener(eventName, function(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            setZoneActive(false);
+        });
+    });
+
+    uploadZone.addEventListener('drop', function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        setZoneActive(false);
+
+        if (isBundledSelected()) return;
+        const files = event.dataTransfer.files;
+        if (!files || files.length === 0) return;
+
+        const file = files[0];
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        fileInput.files = transfer.files;
+        applySelectedFile(file);
+    });
+
+    updateSourceMode();
+    updateOptionalModuleCards();
+
+    wireRunButton('upload-form', 'run-btn', 'Running blocking...');
+
+    (function () {
+        var slider = document.getElementById('block-size-slider');
+        var thumb = slider.querySelector('.pf-v6-c-slider__thumb');
+        var hiddenInput = document.getElementById('block-size-input');
+        var valDisplay = document.getElementById('block-size-val');
+        var MIN = 10, MAX = 80;
+
+        function toPercent(val) {
+            return (val - MIN) / (MAX - MIN) * 100;
+        }
+
+        function clamp(val) {
+            return Math.max(MIN, Math.min(MAX, Math.round(val)));
+        }
+
+        function applyValue(val) {
+            val = clamp(val);
+            thumb.setAttribute('aria-valuenow', val);
+            thumb.setAttribute('aria-valuetext', val + ' segments per block');
+            slider.style.setProperty('--pf-v6-c-slider--value', toPercent(val) + '%');
+            hiddenInput.value = val;
+            valDisplay.textContent = val;
+        }
+
+        function valueFromClientX(clientX) {
+            var rail = slider.querySelector('.pf-v6-c-slider__rail');
+            var rect = rail.getBoundingClientRect();
+            var pct = (clientX - rect.left) / rect.width;
+            return MIN + pct * (MAX - MIN);
+        }
+
+        function startDrag(startX) {
+            function onMouseMove(e) { applyValue(valueFromClientX(e.clientX)); }
+            function onTouchMove(e) { applyValue(valueFromClientX(e.touches[0].clientX)); }
+            function stop() {
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', stop);
+                document.removeEventListener('touchmove', onTouchMove);
+                document.removeEventListener('touchend', stop);
+            }
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', stop);
+            document.addEventListener('touchmove', onTouchMove, { passive: false });
+            document.addEventListener('touchend', stop);
+            applyValue(valueFromClientX(startX));
+        }
+
+        thumb.addEventListener('mousedown', function (e) { e.preventDefault(); startDrag(e.clientX); });
+        thumb.addEventListener('touchstart', function (e) { e.preventDefault(); startDrag(e.touches[0].clientX); }, { passive: false });
+
+        slider.querySelector('.pf-v6-c-slider__rail').addEventListener('mousedown', function (e) {
+            e.preventDefault();
+            startDrag(e.clientX);
+        });
+
+        thumb.addEventListener('keydown', function (e) {
+            var val = parseInt(thumb.getAttribute('aria-valuenow'), 10);
+            var handled = true;
+            if      (e.key === 'ArrowRight' || e.key === 'ArrowUp')   applyValue(val + 1);
+            else if (e.key === 'ArrowLeft'  || e.key === 'ArrowDown')  applyValue(val - 1);
+            else if (e.key === 'PageUp')   applyValue(val + 5);
+            else if (e.key === 'PageDown') applyValue(val - 5);
+            else if (e.key === 'Home')     applyValue(MIN);
+            else if (e.key === 'End')      applyValue(MAX);
+            else handled = false;
+            if (handled) e.preventDefault();
+        });
+    })();
+</script>
+{% endblock %}

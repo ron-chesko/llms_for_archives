@@ -1,0 +1,34 @@
+# Python artifacts
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Frontend source — built in a separate image stage
+frontend/
+
+# Runtime-generated data — use volumes instead
+ccr.db
+uploads/
+.flask_secret_key
+logs/
+
+# Dev / scratch files
+flask_err.txt
+flask_out.txt
+hold.txt
+hold2.txt
+results.json
+EOC_results.txt
+VRA_results.txt
+sample_batch.zip
+*.pdf
+transcripts/
+interview.srt
+
+# Dev-only utilities
+tools/
+
+# Git
+.git
+.gitignore

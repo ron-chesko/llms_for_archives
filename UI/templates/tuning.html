@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% set active_step = 'tuning' %}
+
+{% block title %}7. Tuning — Pipeline Demo{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Step 7 — Tuning", "Score and regenerate summaries.", "Pipeline step") }}
+
+{{ ui.status_card("Tuning status", None, [
+    ("Quality threshold", state.quality_threshold),
+    ("Accuracy threshold", state.accuracy_threshold),
+    ("Max retries", state.max_retries),
+    ("Latest run", "Available" if state.tuning_results else "Not run"),
+]) }}
+
+<form action="{{ url_for('tuning_run') }}" method="post" id="tuning-form" class="pf-v6-c-form app-stack">
+    {% call ui.advanced_section("Advanced scoring controls", False, "Thresholds and prompts.") %}
+    <div class="app-grid-3">
+        <div class="pf-v6-c-form__group">
+            <div class="pf-v6-c-form__group-label">
+                <label class="pf-v6-c-form__label" for="quality-threshold"><span class="pf-v6-c-form__label-text">Quality threshold</span></label>
+            </div>
+            <div class="pf-v6-c-form__group-control">
+                <span class="pf-v6-c-form-control"><input type="number" id="quality-threshold" name="quality_threshold" min="0" max="100" value="{{ state.quality_threshold }}"></span>
+            </div>
+        </div>
+        <div class="pf-v6-c-form__group">
+            <div class="pf-v6-c-form__group-label">
+                <label class="pf-v6-c-form__label" for="accuracy-threshold"><span class="pf-v6-c-form__label-text">Accuracy threshold</span></label>
+            </div>
+            <div class="pf-v6-c-form__group-control">
+                <span class="pf-v6-c-form-control"><input type="number" id="accuracy-threshold" name="accuracy_threshold" min="0" max="100" value="{{ state.accuracy_threshold }}"></span>
+            </div>
+        </div>
+        <div class="pf-v6-c-form__group">
+            <div class="pf-v6-c-form__group-label">
+                <label class="pf-v6-c-form__label" for="max-retries"><span class="pf-v6-c-form__label-text">Max retries</span></label>
+            </div>
+            <div class="pf-v6-c-form__group-control">
+                <span class="pf-v6-c-form-control"><input type="number" id="max-retries" name="max_retries" min="1" max="15" value="{{ state.max_retries }}"></span>
+            </div>
+        </div>
+    </div>
+    <div class="prompt-grid">
+        <div class="panel">
+            <div class="panel-label">Evaluation system prompt</div>
+            <textarea name="eval_sys_prompt" class="prompt-box">{{ state.eval_sys_prompt }}</textarea>
+        </div>
+        <div class="panel">
+            <div class="panel-label">Evaluation user prompt</div>
+            <textarea name="eval_user_prompt" class="prompt-box">{{ state.eval_user_prompt }}</textarea>
+        </div>
+        <div class="panel">
+            <div class="panel-label">Revision system prompt</div>
+            <textarea name="revision_sys_prompt" class="prompt-box">{{ state.revision_sys_prompt }}</textarea>
+        </div>
+        <div class="panel">
+            <div class="panel-label">Revision user prompt</div>
+            <textarea name="revision_user_prompt" class="prompt-box">{{ state.revision_user_prompt }}</textarea>
+        </div>
+    </div>
+    {% endcall %}
+
+    <div class="app-actions">
+        <button type="submit" class="pf-v6-c-button pf-m-primary" id="run-btn">{% if state.tuning_results %}<i class="fas fa-check app-btn-check" aria-hidden="true"></i> {% endif %}Run scoring and regeneration</button>
+        <a href="{{ url_for('questions_page') if state.steps_enabled.questions and state.question_placement == 'after_summary' else url_for('summarization_page') }}" class="pf-v6-c-button pf-m-secondary">Back</a>
+    </div>
+</form>
+
+{% if state.tuning_results %}
+{% if state.tuning_results.main_summary %}
+{% set ms = state.tuning_results.main_summary %}
+<section class="pf-v6-c-card">
+    <div class="pf-v6-c-card__header">
+        <div class="pf-v6-c-card__title">
+            <h2 class="pf-v6-c-card__title-text pf-v6-c-title pf-m-lg">Main summary scores</h2>
+        </div>
+    </div>
+    <div class="pf-v6-c-card__body app-stack">
+        <div>
+            {% if ms.scores.accuracy_score is defined and ms.scores.quality_score is defined %}
+            {{ ui.score_label("Accuracy: " ~ ms.scores.accuracy_score, ms.scores.accuracy_score, state.accuracy_threshold, state.accuracy_threshold - 15) }}
+            {{ ui.score_label("Quality: " ~ ms.scores.quality_score, ms.scores.quality_score, state.quality_threshold, state.quality_threshold - 15) }}
+            {% elif ms.scores.error is defined %}
+            <span class="pf-v6-c-label pf-m-red pf-m-compact"><span class="pf-v6-c-label__content">Scoring failed: {{ ms.scores.error }}</span></span>
+            {% else %}
+            <span class="pf-v6-c-label pf-m-red pf-m-compact"><span class="pf-v6-c-label__content">Scores unavailable</span></span>
+            {% endif %}
+            {% if ms.regenerated %}
+            <span class="app-muted">Regenerated {{ ms.retries }}x</span>
+            {% endif %}
+        </div>
+        {% if ms.scores.errors is defined and ms.scores.errors %}
+        <details class="app-compact-details">
+            <summary>Scoring issues</summary>
+            <div class="app-muted app-mt-sm">
+            {% for err in ms.scores.errors %}
+            <div>• {{ err }}</div>
+            {% endfor %}
+            </div>
+        </details>
+        {% endif %}
+        {% if ms.summary.summary is defined %}
+        <details class="app-compact-details">
+            <summary>Generated summary</summary>
+            <div class="output-block app-mt-sm"><pre>{{ ms.summary.summary }}</pre></div>
+        </details>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
+{% if state.tuning_results.chapters %}
+<section class="pf-v6-c-card">
+    <div class="pf-v6-c-card__header">
+        <div class="pf-v6-c-card__title">
+            <h2 class="pf-v6-c-card__title-text pf-v6-c-title pf-m-lg">Chapter scores</h2>
+        </div>
+    </div>
+    <div class="pf-v6-c-card__body app-stack">
+        {% for item in state.tuning_results.chapters %}
+        <div class="chapter-card">
+            <div class="chapter-num">Chapter {{ item.chapter.chapter_number }} — {{ item.chapter.title }}</div>
+            <div class="app-mt-sm">
+                {% if item.scores.accuracy_score is defined and item.scores.quality_score is defined %}
+                {{ ui.score_label("Accuracy: " ~ item.scores.accuracy_score, item.scores.accuracy_score, state.accuracy_threshold, state.accuracy_threshold - 15) }}
+                {{ ui.score_label("Quality: " ~ item.scores.quality_score, item.scores.quality_score, state.quality_threshold, state.quality_threshold - 15) }}
+                {% elif item.scores.error is defined %}
+                <span class="pf-v6-c-label pf-m-red pf-m-compact"><span class="pf-v6-c-label__content">Scoring failed: {{ item.scores.error }}</span></span>
+                {% else %}
+                <span class="pf-v6-c-label pf-m-red pf-m-compact"><span class="pf-v6-c-label__content">Scores unavailable</span></span>
+                {% endif %}
+            </div>
+            {% if item.scores.errors is defined and item.scores.errors %}
+            <details class="app-compact-details">
+                <summary>Scoring issues</summary>
+                <div class="app-muted app-mt-sm">
+                {% for err in item.scores.errors %}
+                <div>• {{ err }}</div>
+                {% endfor %}
+                </div>
+            </details>
+            {% endif %}
+            <details class="app-compact-details">
+                <summary>Chapter summary</summary>
+                <div class="output-block app-mt-sm"><pre>{{ item.chapter.summary }}</pre></div>
+            </details>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<div class="app-actions">
+    <a href="{{ url_for('engagement_page') if state.steps_enabled.engagement else url_for('results_page') }}" class="pf-v6-c-button pf-m-primary">Continue to {{ 'engagement' if state.steps_enabled.engagement else 'results' }}</a>
+    <button type="button" class="pf-v6-c-button pf-m-secondary" onclick="if(confirm('Re-run tuning? Current scores will be replaced.')) document.getElementById('tuning-form').submit();">Re-run tuning</button>
+</div>
+{% else %}
+{{ ui.empty_state("No tuning results yet", "Run scoring and regeneration to continue.") }}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    wireRunButton('tuning-form', 'run-btn', 'Running...');
+</script>
+{% endblock %}

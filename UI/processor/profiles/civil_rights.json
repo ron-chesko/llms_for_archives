@@ -1,0 +1,167 @@
+{
+  "slug": "civil_rights",
+  "name": "Civil Rights History Project",
+  "description": "Oral histories of the American Civil Rights Movement (Library of Congress / Smithsonian NMAAHC Civil Rights History Project).",
+  "status": "approved",
+  "subject": "civil rights",
+  "subject_title": "Civil Rights",
+  "subject_article": "a",
+  "community_term": "movement",
+  "participant_term": "activist",
+  "participation_term": "activism",
+  "evaluator_specialty": "the American Civil Rights Movement",
+  "history_scope": "Civil Rights history (1940s-1980s)",
+  "activity_examples": "protests, organizing, legal work",
+  "self_context_example": "the NAACP, which is...",
+  "topic_flow_example": "personal background -> specific events -> broader movements -> reflections",
+  "summary_style_example": "Russell grew up in Louisiana during Jim Crow, where his grandfather once confronted the Ku Klux Klan to protect a Black man being beaten in the woods.",
+  "known_figures_examples": "Medgar Evers, Rosa Parks, Martin Luther King Jr.",
+  "name_example_correct": "Medgar Evers",
+  "name_example_garbled": "Megahevers",
+  "name_example_wrong": "Malcolm X",
+  "feedback_add_example": "Medgar Evers owned the Blue Goose and drove speaker to San Francisco",
+  "topics": [
+    "Voting & Legal Rights",
+    "Organizations & Movement Networks",
+    "Violence, Intimidation & State Repression",
+    "Integration, Education & Everyday Segregation",
+    "Historical Figures & Turning Points"
+  ],
+  "events": [
+    {
+      "name": "The Lynching of Emmett Till",
+      "date": "1955",
+      "period": "1950s"
+    },
+    {
+      "name": "Montgomery Bus Boycott",
+      "date": "1955-1956",
+      "period": "1950s"
+    },
+    {
+      "name": "Integration of Little Rock",
+      "date": "1957",
+      "period": "1950s"
+    },
+    {
+      "name": "SNCC and Student Organizing",
+      "date": "1960+",
+      "period": "1960-1963"
+    },
+    {
+      "name": "Freedom Riders",
+      "date": "1961",
+      "period": "1960-1963"
+    },
+    {
+      "name": "The Murder of Medgar Evers",
+      "date": "1963",
+      "period": "1960-1963"
+    },
+    {
+      "name": "March on Washington",
+      "date": "1963",
+      "period": "1960-1963"
+    },
+    {
+      "name": "Freedom Summer",
+      "date": "1964",
+      "period": "1964-1965"
+    },
+    {
+      "name": "Civil Rights Act of 1964",
+      "date": "",
+      "period": "1964-1965"
+    },
+    {
+      "name": "Assassination of Malcolm X",
+      "date": "1965",
+      "period": "1964-1965"
+    },
+    {
+      "name": "Selma to Montgomery",
+      "date": "1965",
+      "period": "1964-1965"
+    },
+    {
+      "name": "Voting Rights Act",
+      "date": "1965",
+      "period": "1964-1965"
+    },
+    {
+      "name": "Black Panther Party",
+      "date": "1966+",
+      "period": "1966-1974"
+    },
+    {
+      "name": "The Brown Berets",
+      "date": "1967+",
+      "period": "1966-1974"
+    },
+    {
+      "name": "The Long Hot Summer",
+      "date": "1967",
+      "period": "1966-1974"
+    },
+    {
+      "name": "Assassination of MLK",
+      "date": "1968",
+      "period": "1966-1974"
+    },
+    {
+      "name": "Civil Rights Act of 1968",
+      "date": "",
+      "period": "1966-1974"
+    },
+    {
+      "name": "Sixth Pan-African Congress",
+      "date": "1974",
+      "period": "1966-1974"
+    }
+  ],
+  "clip_example_events": [
+    "The Murder of Medgar Evers",
+    "Freedom Summer"
+  ],
+  "clip_example_keywords": [
+    "NAACP",
+    "Medgar Evers",
+    "youth organizing",
+    "Mississippi",
+    "Jackson"
+  ],
+  "clip_example_json": "{\n  \"clip_id\": \"BROWN_003\",\n  \"clip_title\": \"Medgar Evers Takes Young Organizer Under Wing\",\n  \"duration\": \"03:45\",\n  \"timestamp_start\": \"00:33:08,000\",\n  \"timestamp_end\": \"00:36:53,000\",\n  \"segment_start\": 243,\n  \"segment_end\": 267,\n\n  \"scores\": {\n    \"total_score\": 88,\n    \"topic_event_coverage\": {\n      \"topic_relevance\": 22,\n      \"event_specificity\": 21,\n      \"total\": 43\n    },\n    \"engagement_quality\": {\n      \"narrative_power\": 18,\n      \"emotional_resonance\": 14,\n      \"accessibility\": 13,\n      \"total\": 45\n    }\n  },\n\n  \"thematic_tags\": {\n    \"main_topics\": [\n      \"Organizations & Movement Networks\",\n      \"Historical Figures & Turning Points\"\n    ],\n    \"key_events\": [\n      \"The Murder of Medgar Evers\"\n    ],\n    \"additional_keywords\": [\n      \"NAACP field secretary\",\n      \"Medgar Evers\",\n      \"youth organizing\",\n      \"Mississippi Delta\",\n      \"Jackson\",\n      \"sharecropper disguise\",\n      \"mentorship\"\n    ]\n  },\n\n  \"content_summary\": {\n    \"clip_type\": \"personal_narrative\",\n    \"primary_focus\": \"Young activist's relationship with Medgar Evers as mentor and organizing partner\",\n    \"key_details\": [\n      \"Sister Gloria introduced narrator to Medgar Evers\",\n      \"Mother supported dangerous organizing: 'if that's what you want to do, go ahead'\",\n      \"Disguised as sharecroppers to hold secret meetings in Mississippi Delta\"\n    ],\n    \"why_valuable\": \"Rare intimate portrait of Medgar Evers as mentor beyond martyr narrative. Shows organizing tactics and family support for youth activism.\"\n  },\n\n  \"engagement_assessment\": {\n    \"narrative_structure\": \"Opens with Evers' warmth, builds through organizing work, peaks with mother's support, closes with dangerous disguise detail\",\n    \"emotional_tone\": \"Warm, respectful, quietly courageous\",\n    \"standout_moment\": {\n      \"description\": \"Mother's simple powerful support: 'If that's what you want to do, go ahead. I'm with you'\",\n      \"timestamp\": \"00:34:29,000\",\n      \"segment\": 256\n    }\n  },\n\n  \"transcript_excerpts\": {\n    \"opening_lines\": {\n      \"text\": \"My sister Gloria introduced me to Medgar Evers. He was the NAACP field secretary for Mississippi...\",\n      \"segment\": 243,\n      \"timestamp\": \"00:33:08,000\"\n    },\n    \"key_moment\": {\n      \"text\": \"My mother said, 'If that's what you want to do, go ahead. I'm with you.'\",\n      \"segment\": 256,\n      \"timestamp\": \"00:34:29,000\"\n    },\n    \"closing_lines\": {\n      \"text\": \"We'd dress as sharecroppers, drive out to the Delta, hold the meetings in the fields after dark.\",\n      \"segment\": 267,\n      \"timestamp\": \"00:36:40,000\"\n    }\n  },\n\n  \"technical_notes\": {\n    \"content_warnings\": [],\n    \"editorial_notes\": \"Could add brief 5-second intro identifying Medgar Evers for younger audiences\",\n    \"standalone_quality\": \"excellent\"\n  }\n}",
+  "broad_terms": {
+    "civil rights": 0.4,
+    "activism": 0.3,
+    "movement": 0.3,
+    "politics": 0.4,
+    "history": 0.4,
+    "society": 0.4,
+    "community": 0.2,
+    "education": 0.2,
+    "organizing": 0.1,
+    "protest": 0.2,
+    "demonstration": 0.2,
+    "resistance": 0.2,
+    "leadership": 0.2,
+    "rights": 0.3,
+    "equality": 0.2,
+    "justice": 0.2,
+    "freedom": 0.2
+  },
+  "broad_substrings": [
+    "rights",
+    "movement",
+    "activism"
+  ],
+  "broad_terms_examples": [
+    "civil rights",
+    "activism",
+    "movement"
+  ],
+  "keyword_source": "firestore",
+  "vocabulary": [],
+  "facts_file": "civil_rights_facts.json",
+  "facts": {}
+}

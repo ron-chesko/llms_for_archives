@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% set active_step = 'toc' %}
+
+{% block title %}3. TOC — Pipeline Demo{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Step 3 — Table of Contents", "Review the generated topic structure.", "Pipeline step") }}
+
+{% if state.toc_bundle %}
+{{ ui.status_card("TOC generated", None, [
+    ("TOC entries", state.toc_bundle.toc|length if state.toc_bundle.toc else 0),
+    ("Video preview", "Available" if state.youtube_video_id else "Not provided"),
+]) }}
+
+{% if state.toc_bundle.toc %}
+<section class="pf-v6-c-card">
+    <div class="pf-v6-c-card__header">
+        <div class="pf-v6-c-card__title">
+            <h2 class="pf-v6-c-card__title-text pf-v6-c-title pf-m-lg">Table of contents — {{ state.toc_bundle.toc|length }} entries</h2>
+        </div>
+    </div>
+    <div class="pf-v6-c-card__body app-stack">
+        {% for entry in state.toc_bundle.toc %}
+        <div class="chapter-card">
+            <div class="app-row-start">
+                <div class="app-fill">
+                    <div class="chapter-num">{{ entry.topic }}</div>
+                    <div class="chapter-time">{{ entry.start_time | hms }} → {{ entry.end_time | hms }}</div>
+                    {% if entry.subtopics %}
+                    <details class="app-compact-details">
+                        <summary>Subtopics and block range</summary>
+                        <div class="chapter-time app-mt-xs">Blocks {{ entry.start_block }}–{{ entry.end_block }}</div>
+                        <div class="app-stack app-mt-md">
+                        {% for sub in entry.subtopics %}
+                        <div class="chapter-time">↳ {{ sub.label }} ({{ sub.start_time | hms }} → {{ sub.end_time | hms }})</div>
+                        {% endfor %}
+                        </div>
+                    </details>
+                    {% else %}
+                    <details class="app-compact-details">
+                        <summary>Block range</summary>
+                        <div class="chapter-time app-mt-xs">Blocks {{ entry.start_block }}–{{ entry.end_block }}</div>
+                    </details>
+                    {% endif %}
+                </div>
+                {% if state.youtube_video_id %}
+                <div class="app-shrink-0">
+                    <iframe class="app-video-frame"
+                        title="Video preview for TOC entry — {{ entry.title }}"
+                        src="https://www.youtube.com/embed/{{ state.youtube_video_id }}?start={{ entry.start_time | to_seconds }}&end={{ entry.end_time | to_seconds }}"
+                        allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowfullscreen></iframe>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<form action="{{ url_for('toc_update_output') }}" method="post" class="pf-v6-c-form app-stack">
+    {% call ui.advanced_section("Edit raw TOC output", False, "JSON output.") %}
+    <textarea name="edited_output" class="output-box">{{ state.toc_bundle | tojson(indent=2) }}</textarea>
+    {% endcall %}
+    <div class="app-actions">
+        <button type="submit" class="pf-v6-c-button pf-m-primary">Continue to chapterization</button>
+        <a href="{{ url_for('labeling_page') }}" class="pf-v6-c-button pf-m-secondary">Back to labeling</a>
+    </div>
+</form>
+{% else %}
+{{ ui.empty_state("No TOC available", "Complete topic labeling first.", url_for('labeling_page'), "Back to labeling") }}
+{% endif %}
+{% endblock %}

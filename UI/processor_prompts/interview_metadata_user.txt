@@ -1,0 +1,6 @@
+Please extract structured metadata from the following interview.
+
+{archivist_context}
+
+TRANSCRIPT (first portion):
+{transcript_head}
