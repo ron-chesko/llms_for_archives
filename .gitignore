@@ -1,3 +1,16 @@
 .claude/
 review/
 .env
+
+# Python artifacts
+__pycache__/
+*.pyc
+*.pyo
+
+# Flask auto-generated secret key (use FLASK_SECRET_KEY env var in production)
+UI/.flask_secret_key
+
+# Runtime data
+UI/ccr.db
+UI/uploads/
+UI/logs/
